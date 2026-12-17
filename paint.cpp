@@ -1,6 +1,5 @@
 // Roll number: BSCS26038
-// Name: Ahmad Rouf
-// CS26B Programming Fundamentals - Paint Project
+// Name: Ahmad Rouf 
 
 #include "picture.h"
 #include "helper.h"
@@ -16,8 +15,7 @@ struct RGB {
 Picture img;
 RGB currentColor = {0, 0, 0};
 int brushSize = 4;
-
-// Make a colour. Values must stay between 0 and 255.
+ 
 RGB make_color(int r, int g, int b) {
     if (r < 0) r = 0;
     if (r > 255) r = 255;
@@ -32,8 +30,7 @@ RGB make_color(int r, int g, int b) {
     color.b = b;
     return color;
 }
-
-// Put one pixel on the picture.
+ 
 void set_pixel(Picture& p, int x, int y, RGB color) {
     if (x >= 0 && x < p.W && y >= 0 && y < p.H) {
         p.pic[y][x][0] = color.r;
@@ -41,8 +38,7 @@ void set_pixel(Picture& p, int x, int y, RGB color) {
         p.pic[y][x][2] = color.b;
     }
 }
-
-// Read one pixel.
+ 
 RGB get_pixel(Picture& p, int x, int y) {
     RGB color = make_color(255, 255, 255);
     if (x >= 0 && x < p.W && y >= 0 && y < p.H) {
@@ -52,8 +48,7 @@ RGB get_pixel(Picture& p, int x, int y) {
     }
     return color;
 }
-
-// Make a blank picture.
+ 
 void blank_picture(Picture& p, int w, int h, RGB background) {
     if (w < 1) w = 1;
     if (h < 1) h = 1;
@@ -73,8 +68,7 @@ void blank_picture(Picture& p, int w, int h, RGB background) {
         y++;
     }
 }
-
-// Read a 4-byte number from a BMP header.
+ 
 int read_int_le(unsigned char data[], int start) {
     int value = 0;
     value = data[start] + data[start + 1] * 256;
@@ -82,8 +76,7 @@ int read_int_le(unsigned char data[], int start) {
     value = value + data[start + 3] * 16777216;
     return value;
 }
-
-// Write a number as four bytes.
+ 
 void write_int_le(ofstream& file, int value) {
     unsigned char a = value % 256;
     unsigned char b = (value / 256) % 256;
@@ -94,8 +87,7 @@ void write_int_le(ofstream& file, int value) {
     file.put(c);
     file.put(d);
 }
-
-// Load a 24-bit BMP picture.
+ 
 bool load_bmp(const char* filename, Picture& p) {
     ifstream file(filename, ios::binary);
     if (!file) {
@@ -148,8 +140,7 @@ bool load_bmp(const char* filename, Picture& p) {
     cout << "Image loaded successfully.\n";
     return true;
 }
-
-// Save the picture as a 24-bit BMP file.
+ 
 bool save_bmp(const char* filename, Picture& p) {
     ofstream file(filename, ios::binary);
     if (!file) {
@@ -202,8 +193,7 @@ bool save_bmp(const char* filename, Picture& p) {
     cout << "Image saved as " << filename << "\n";
     return true;
 }
-
-// Stretch: change the width and height of the picture.
+ 
 void stretch(Picture& p, int newW, int newH) {
     if (newW < 1 || newH < 1 || newW > 1000 || newH > 1000) return;
 
@@ -239,15 +229,13 @@ void stretch(Picture& p, int newW, int newH) {
         y++;
     }
 }
-
-// Scale: make the picture smaller or bigger.
+ 
 void scale(Picture& p, double factor) {
     int newW = (int)(p.W * factor);
     int newH = (int)(p.H * factor);
     stretch(p, newW, newH);
 }
-
-// Crop: keep only the selected part of the picture.
+ 
 void crop(Picture& p, int x, int y, int w, int h) {
     if (w <= 0 || h <= 0) return;
 
@@ -295,14 +283,12 @@ void crop(Picture& p, int x, int y, int w, int h) {
         yy++;
     }
 }
-
-// Find the positive value of a number without using abs().
+ 
 int positive(int number) {
     if (number < 0) return -number;
     return number;
 }
-
-// Draw a simple line using small steps.
+ 
 void line(Picture& p, int x1, int y1, int x2, int y2, RGB color, int thickness = 1) {
     int dx = positive(x2 - x1);
     int dy = positive(y2 - y1);
@@ -328,7 +314,7 @@ void line(Picture& p, int x1, int y1, int x2, int y2, RGB color, int thickness =
     }
 }
 
-// Draw a rectangle using four lines.
+ 
 void rectangle(Picture& p, int x1, int y1, int x2, int y2, RGB color, int thickness = 1) {
     line(p, x1, y1, x2, y1, color, thickness);
     line(p, x1, y2, x2, y2, color, thickness);
@@ -336,7 +322,7 @@ void rectangle(Picture& p, int x1, int y1, int x2, int y2, RGB color, int thickn
     line(p, x2, y1, x2, y2, color, thickness);
 }
 
-// Draw a circle using its equation. This draws the outside edge.
+
 void circle(Picture& p, int cx, int cy, int radius, RGB color, int thickness = 1) {
     if (radius < 1) return;
     int y = -radius;
@@ -355,17 +341,17 @@ void circle(Picture& p, int cx, int cy, int radius, RGB color, int thickness = 1
     }
 }
 
-// Draw a triangle using three lines.
+
 void triangle(Picture& p, int x1, int y1, int x2, int y2, int x3, int y3, RGB color, int thickness = 1) {
     line(p, x1, y1, x2, y2, color, thickness);
     line(p, x2, y2, x3, y3, color, thickness);
     line(p, x3, y3, x1, y1, color, thickness);
 }
 
-// Draw the upper half of a circle as an arc.
+
 void arc(Picture& p, int cx, int cy, int radius, int startAngle, int endAngle, RGB color, int thickness = 1) {
     if (radius < 1) return;
-    // A simple upper semicircle; angles are kept in the function interface.
+    
     int x = -radius;
     while (x <= radius) {
         int y = 0;
@@ -382,7 +368,7 @@ void arc(Picture& p, int cx, int cy, int radius, int startAngle, int endAngle, R
     }
 }
 
-// Select a shape: 1 rectangle, 2 circle, 3 triangle, 4 line, 5 arc.
+
 void shape(Picture& p, int type, int x1, int y1, int x2, int y2, RGB color) {
     if (type == 1) {
         rectangle(p, x1, y1, x2, y2, color, 2);
@@ -409,7 +395,7 @@ void shape(Picture& p, int type, int x1, int y1, int x2, int y2, RGB color) {
     }
 }
 
-// Add a border around the picture.
+
 void border(Picture& p, RGB color, int thickness) {
     int i = 0;
     while (i < thickness && i * 2 < p.W && i * 2 < p.H) {
@@ -418,7 +404,7 @@ void border(Picture& p, RGB color, int thickness) {
     }
 }
 
-// Add a thicker frame around the picture.
+
 void frame(Picture& p, RGB color, int thickness) {
     int i = 0;
     while (i < thickness && i < p.W && i < p.H) {
@@ -438,7 +424,7 @@ void frame(Picture& p, RGB color, int thickness) {
     }
 }
 
-// Flip the picture from left to right.
+
 void mirror(Picture& p) {
     int y = 0;
     while (y < p.H) {
@@ -458,7 +444,7 @@ void mirror(Picture& p) {
     }
 }
 
-// Apply a colour tint to the picture.
+
 void tint(Picture& p, RGB color, int amount) {
     if (amount < 0) amount = 0;
     if (amount > 100) amount = 100;
@@ -478,7 +464,7 @@ void tint(Picture& p, RGB color, int amount) {
     }
 }
 
-// Convert the picture to grey colours.
+
 void grey(Picture& p) {
     int y = 0;
     while (y < p.H) {
@@ -494,7 +480,7 @@ void grey(Picture& p) {
     }
 }
 
-// Keep red and remove green and blue.
+
 void red(Picture& p) {
     int y = 0;
     while (y < p.H) {
@@ -508,7 +494,7 @@ void red(Picture& p) {
     }
 }
 
-// Draw simple text. This beginner version supports A, H, M, D, R, O, U and F.
+
 void text(Picture& p, int x, int y, const char* message, RGB color, int size = 2) {
     int index = 0;
     while (message[index] != '\0') {
@@ -564,7 +550,7 @@ void text(Picture& p, int x, int y, const char* message, RGB color, int size = 2
     }
 }
 
-// Read a number before opening the paint window.
+
 int read_number(const char* message) {
     int number;
     cout << message;
@@ -589,7 +575,7 @@ int main() {
     cout << "1-6 Change colour, [ ] Change brush size\n";
     cout << "Left mouse draws. Right mouse erases.\n";
 
-    int tool = 0; // 0 brush, 1 eraser, 2 line, 3 rectangle, 4 circle, 5 triangle, 6 arc, 7 crop
+    int tool = 0; 
     int startX = 0;
     int startY = 0;
     int oldX = 0;
@@ -600,7 +586,7 @@ int main() {
         Position mouse = get_mouse_pos();
         bool inside = mouse.x >= 0 && mouse.x < img.W && mouse.y >= 0 && mouse.y < img.H;
 
-        // Select drawing tools.
+        
         if (is_key_pressed('B')) tool = 0;
         if (is_key_pressed('E')) tool = 1;
         if (is_key_pressed('L')) tool = 2;
@@ -621,7 +607,7 @@ int main() {
         if (is_key_pressed(']') && brushSize < 30) brushSize++;
         if (is_key_pressed('[') && brushSize > 1) brushSize--;
 
-        // Picture editing keys.
+        
         if (is_key_pressed('M')) mirror(img);
         if (is_key_pressed('O')) border(img, currentColor, 8);
         if (is_key_pressed('F')) frame(img, currentColor, 18);
@@ -637,7 +623,7 @@ int main() {
             break;
         }
 
-        // Mouse button pressed: remember the starting point.
+        
         if (inside && is_mouse_left_pressed()) {
             startX = mouse.x;
             startY = mouse.y;
@@ -648,7 +634,7 @@ int main() {
             if (tool == 1) set_pixel(img, mouse.x, mouse.y, make_color(255, 255, 255));
         }
 
-        // While mouse is held, draw brush or eraser.
+        
         if (inside && is_mouse_left_down() && selecting) {
             if (tool == 0) {
                 line(img, oldX, oldY, mouse.x, mouse.y, currentColor, brushSize);
@@ -662,7 +648,7 @@ int main() {
             }
         }
 
-        // When mouse is released, finish the selected shape or crop.
+        
         if (selecting && !is_mouse_left_down()) {
             if (inside && tool >= 2 && tool <= 6) {
                 int type = tool + 1;
@@ -685,7 +671,7 @@ int main() {
             selecting = false;
         }
 
-        // Right mouse button works as an eraser.
+        
         if (inside && is_mouse_right_down()) {
             set_pixel(img, mouse.x, mouse.y, make_color(255, 255, 255));
         }
