@@ -558,124 +558,207 @@ int read_number(const char* message) {
     return number;
 }
 
-int main() {
-    blank_picture(img, 800, 600, make_color(255, 255, 255));
-    load_bmp("input.bmp", img);
+// ---------------- ON-SCREEN PAINT TOOLBAR ----------------
+const int TOOLBAR_HEIGHT = 90;
 
-    cout << "\n========== MY PAINT APPLICATION ==========\n";
-    brushSize = read_number("Enter brush size (1 to 20): ");
-    if (brushSize < 1) brushSize = 1;
-    if (brushSize > 20) brushSize = 20;
-
-    cout << "B Brush, E Eraser, L Line\n";
-    cout << "R Rectangle, C Circle, T Triangle, A Arc\n";
-    cout << "X Crop, M Mirror, O Border, F Frame\n";
-    cout << "G Grey, D Red, I Blue tint, Y Text\n";
-    cout << "U Stretch, Z Scale down, S Save, Q Quit\n";
-    cout << "1-6 Change colour, [ ] Change brush size\n";
-    cout << "Left mouse draws. Right mouse erases.\n";
-
-    int tool = 0; 
-    int startX = 0;
-    int startY = 0;
-    int oldX = 0;
-    int oldY = 0;
-    bool selecting = false;
-
-    while (display(img, 60)) {
-        Position mouse = get_mouse_pos();
-        bool inside = mouse.x >= 0 && mouse.x < img.W && mouse.y >= 0 && mouse.y < img.H;
-
-        
-        if (is_key_pressed('B')) tool = 0;
-        if (is_key_pressed('E')) tool = 1;
-        if (is_key_pressed('L')) tool = 2;
-        if (is_key_pressed('R')) tool = 3;
-        if (is_key_pressed('C')) tool = 4;
-        if (is_key_pressed('T')) tool = 5;
-        if (is_key_pressed('A')) tool = 6;
-        if (is_key_pressed('X')) tool = 7;
-
-        // Change colour.
-        if (is_key_pressed('1')) currentColor = make_color(0, 0, 0);
-        if (is_key_pressed('2')) currentColor = make_color(255, 0, 0);
-        if (is_key_pressed('3')) currentColor = make_color(0, 120, 255);
-        if (is_key_pressed('4')) currentColor = make_color(0, 170, 0);
-        if (is_key_pressed('5')) currentColor = make_color(255, 150, 0);
-        if (is_key_pressed('6')) currentColor = make_color(255, 255, 255);
-
-        if (is_key_pressed(']') && brushSize < 30) brushSize++;
-        if (is_key_pressed('[') && brushSize > 1) brushSize--;
-
-        
-        if (is_key_pressed('M')) mirror(img);
-        if (is_key_pressed('O')) border(img, currentColor, 8);
-        if (is_key_pressed('F')) frame(img, currentColor, 18);
-        if (is_key_pressed('G')) grey(img);
-        if (is_key_pressed('D')) red(img);
-        if (is_key_pressed('I')) tint(img, make_color(0, 80, 255), 25);
-        if (is_key_pressed('Y')) text(img, 20, 20, "AHMAD ROUF", currentColor, 3);
-        if (is_key_pressed('U')) stretch(img, img.W + img.W / 4, img.H + img.H / 4);
-        if (is_key_pressed('Z')) scale(img, 0.8);
-        if (is_key_pressed('S')) save_bmp("output.bmp", img);
-        if (is_key_pressed('Q') || is_key_pressed(256)) {
-            close_display();
-            break;
-        }
-
-        
-        if (inside && is_mouse_left_pressed()) {
-            startX = mouse.x;
-            startY = mouse.y;
-            oldX = mouse.x;
-            oldY = mouse.y;
-            selecting = true;
-            if (tool == 0) set_pixel(img, mouse.x, mouse.y, currentColor);
-            if (tool == 1) set_pixel(img, mouse.x, mouse.y, make_color(255, 255, 255));
-        }
-
-        
-        if (inside && is_mouse_left_down() && selecting) {
-            if (tool == 0) {
-                line(img, oldX, oldY, mouse.x, mouse.y, currentColor, brushSize);
-                oldX = mouse.x;
-                oldY = mouse.y;
-            }
-            if (tool == 1) {
-                line(img, oldX, oldY, mouse.x, mouse.y, make_color(255, 255, 255), brushSize * 2);
-                oldX = mouse.x;
-                oldY = mouse.y;
-            }
-        }
-
-        
-        if (selecting && !is_mouse_left_down()) {
-            if (inside && tool >= 2 && tool <= 6) {
-                int type = tool + 1;
-                if (tool == 2) type = 4;
-                if (tool == 3) type = 1;
-                if (tool == 4) type = 2;
-                if (tool == 5) type = 3;
-                if (tool == 6) type = 5;
-                shape(img, type, startX, startY, mouse.x, mouse.y, currentColor);
-            }
-            else if (inside && tool == 7) {
-                int left = startX;
-                int top = startY;
-                int width = mouse.x - startX;
-                int height = mouse.y - startY;
-                if (width < 0) { left = mouse.x; width = -width; }
-                if (height < 0) { top = mouse.y; height = -height; }
-                crop(img, left, top, width + 1, height + 1);
-            }
-            selecting = false;
-        }
-
-        
-        if (inside && is_mouse_right_down()) {
-            set_pixel(img, mouse.x, mouse.y, make_color(255, 255, 255));
-        }
+void draw_char(Picture& p, int x, int y, char ch, RGB color) {
+    const char* a[7] = {"00000","00000","00000","00000","00000","00000","00000"};
+    switch (ch) {
+        case 'B': { const char* v[]={"11110","10001","10001","11110","10001","10001","11110"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'R': { const char* v[]={"11110","10001","10001","11110","10100","10010","10001"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'U': { const char* v[]={"10001","10001","10001","10001","10001","10001","01110"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'S': { const char* v[]={"01111","10000","10000","01110","00001","00001","11110"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'H': { const char* v[]={"10001","10001","10001","11111","10001","10001","10001"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'E': { const char* v[]={"11111","10000","10000","11110","10000","10000","11111"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'A': { const char* v[]={"01110","10001","10001","11111","10001","10001","10001"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'L': { const char* v[]={"10000","10000","10000","10000","10000","10000","11111"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'I': { const char* v[]={"11111","00100","00100","00100","00100","00100","11111"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'N': { const char* v[]={"10001","11001","10101","10101","10011","10001","10001"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'C': { const char* v[]={"01111","10000","10000","10000","10000","10000","01111"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'T': { const char* v[]={"11111","00100","00100","00100","00100","00100","00100"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'O': { const char* v[]={"01110","10001","10001","10001","10001","10001","01110"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'G': { const char* v[]={"01111","10000","10000","10111","10001","10001","01110"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'M': { const char* v[]={"10001","11011","10101","10101","10001","10001","10001"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'P': { const char* v[]={"11110","10001","10001","11110","10000","10000","10000"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'D': { const char* v[]={"11110","10001","10001","10001","10001","10001","11110"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'F': { const char* v[]={"11111","10000","10000","11110","10000","10000","10000"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case 'X': { const char* v[]={"10001","10001","01010","00100","01010","10001","10001"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case '+': { const char* v[]={"00000","00100","00100","11111","00100","00100","00000"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
+        case '-': { const char* v[]={"00000","00000","00000","11111","00000","00000","00000"}; for(int i=0;i<7;i++) a[i]=v[i]; break; }
     }
+    for (int yy=0; yy<7; yy++) for (int xx=0; xx<5; xx++)
+        if (a[yy][xx]=='1') set_pixel(p,x+xx,y+yy,color);
+}
 
+void draw_word(Picture& p, int x, int y, const char* word, RGB color) {
+    int i=0;
+    while(word[i]!='\0') { draw_char(p,x+i*6,y,word[i],color); i++; }
+}
+
+void draw_tool_button(Picture& p, int x, int y, int w, int h,
+                      const char* label, bool selected) {
+    RGB bg = selected ? make_color(170,210,255) : make_color(235,238,242);
+    rectangle(p,x,y,x+w,y+h,make_color(80,90,105),1);
+    int yy=y+1; while(yy<y+h) { int xx=x+1; while(xx<x+w) { set_pixel(p,xx,yy,bg); xx++; } yy++; }
+    int textW=0; while(label[textW]!='\0') textW++;
+    int tx=x+(w-textW*6+1)/2;
+    draw_word(p,tx,y+((h-7)/2),label,make_color(20,30,45));
+}
+
+void draw_toolbar(Picture& p, int tool, int brushSize) {
+    int y=0; while(y<TOOLBAR_HEIGHT) { int x=0; while(x<p.W) { set_pixel(p,x,y,make_color(248,249,252)); x++; } y++; }
+    rectangle(p,0,0,p.W-1,TOOLBAR_HEIGHT-1,make_color(90,100,115),2);
+    const char* names[10]={"BRUSH","ERASE","LINE","RECT","CIRCLE","TRI","ARC","CROP","MIRROR","SAVE"};
+    int i=0;
+    while(i<10) { draw_tool_button(p,5+i*79,5,74,32,names[i],tool==i); i++; }
+    // Color palette
+    RGB colors[6]={make_color(0,0,0),make_color(255,0,0),make_color(0,120,255),make_color(0,170,0),make_color(255,150,0),make_color(255,255,255)};
+    i=0; while(i<6) { int x=8+i*38; rectangle(p,x,48,x+29,78,make_color(60,60,60),1); int yy=49; while(yy<78) { int xx=x+1; while(xx<37+i*38) { set_pixel(p,xx,yy,colors[i]); xx++; } yy++; } i++; }
+    draw_tool_button(p,245,47,38,32,"-",false);
+    draw_tool_button(p,286,47,38,32,"+",false);
+    draw_word(p,330,59,"SIZE",make_color(20,30,45));
+    draw_tool_button(p,365,47,62,32,"CLEAR",false);
+    draw_tool_button(p,431,47,55,32,"GREY",false);
+    draw_tool_button(p,490,47,48,32,"RED",false);
+    draw_tool_button(p,542,47,55,32,"TINT",false);
+    draw_tool_button(p,601,47,58,32,"BORDER",false);
+    draw_tool_button(p,663,47,55,32,"FRAME",false);
+    draw_tool_button(p,722,47,70,32,"TEXT",false);
+}
+
+void save_canvas_only(Picture& p) {
+    static Picture clean;
+    clean.W=p.W;
+    clean.H=p.H-TOOLBAR_HEIGHT;
+    if(clean.H<1) return;
+    int y=0;
+    while(y<clean.H) { int x=0; while(x<clean.W) {
+        clean.pic[y][x][0]=p.pic[y+TOOLBAR_HEIGHT][x][0];
+        clean.pic[y][x][1]=p.pic[y+TOOLBAR_HEIGHT][x][1];
+        clean.pic[y][x][2]=p.pic[y+TOOLBAR_HEIGHT][x][2];
+        x++;
+    } y++; }
+    save_bmp("output.bmp",clean);
+}
+
+int main() {
+    blank_picture(img,800,600,make_color(255,255,255));
+    load_bmp("input.bmp",img);
+
+    int tool=0;
+    int startX=0, startY=0, oldX=0, oldY=0;
+    bool selecting=false;
+
+    while(display(img,60)) {
+        Position mouse=get_mouse_pos();
+        bool insideCanvas=(mouse.x>=0 && mouse.x<img.W && mouse.y>=TOOLBAR_HEIGHT && mouse.y<img.H);
+
+        // All toolbar buttons are selected with the LEFT mouse button.
+        if(is_mouse_left_pressed() && mouse.y>=0 && mouse.y<TOOLBAR_HEIGHT) {
+            if(mouse.y<42) {
+                int chosen=(mouse.x-5)/79;
+                if(mouse.x>=5 && chosen>=0 && chosen<10) {
+                    if(chosen==9) save_canvas_only(img);
+                    else if(chosen==8) mirror(img);
+                    else tool=chosen;
+                }
+            } else {
+                if(mouse.x>=8 && mouse.x<236) {
+                    int c=(mouse.x-8)/38;
+                    if(c==0) currentColor=make_color(0,0,0);
+                    if(c==1) currentColor=make_color(255,0,0);
+                    if(c==2) currentColor=make_color(0,120,255);
+                    if(c==3) currentColor=make_color(0,170,0);
+                    if(c==4) currentColor=make_color(255,150,0);
+                    if(c==5) currentColor=make_color(255,255,255);
+                }
+                if(mouse.x>=245 && mouse.x<=283 && brushSize>1) brushSize--;
+                if(mouse.x>=286 && mouse.x<=324 && brushSize<30) brushSize++;
+                if(mouse.x>=365 && mouse.x<=427) blank_picture(img,img.W,img.H,make_color(255,255,255));
+                if(mouse.x>=431 && mouse.x<=486) grey(img);
+                if(mouse.x>=490 && mouse.x<=538) red(img);
+                if(mouse.x>=542 && mouse.x<=597) tint(img,make_color(0,80,255),25);
+                if(mouse.x>=601 && mouse.x<=659) border(img,currentColor,8);
+                if(mouse.x>=663 && mouse.x<=718) frame(img,currentColor,18);
+                if(mouse.x>=722 && mouse.x<=792) text(img,20,TOOLBAR_HEIGHT+20,"AHMAD ROUF",currentColor,3);
+            }
+        }
+
+        if(insideCanvas && is_mouse_left_pressed()) {
+            startX=mouse.x; startY=mouse.y-TOOLBAR_HEIGHT;
+            oldX=startX; oldY=startY; selecting=true;
+            if(tool==0) set_pixel(img,mouse.x,mouse.y,currentColor);
+            if(tool==1) set_pixel(img,mouse.x,mouse.y,make_color(255,255,255));
+        }
+        if(insideCanvas && is_mouse_left_down() && selecting) {
+            if(tool==0) { line(img,oldX,oldY+TOOLBAR_HEIGHT,mouse.x,mouse.y,currentColor,brushSize); oldX=mouse.x; oldY=mouse.y-TOOLBAR_HEIGHT; }
+            if(tool==1) { line(img,oldX,oldY+TOOLBAR_HEIGHT,mouse.x,mouse.y,make_color(255,255,255),brushSize*2); oldX=mouse.x; oldY=mouse.y-TOOLBAR_HEIGHT; }
+        }
+        if(selecting && !is_mouse_left_down()) {
+            if(insideCanvas && tool>=2 && tool<=6) {
+                int x2=mouse.x, y2=mouse.y-TOOLBAR_HEIGHT;
+                if(tool==2) line(img,startX,startY+TOOLBAR_HEIGHT,x2,mouse.y,currentColor,2);
+                if(tool==3) rectangle(img,startX,startY+TOOLBAR_HEIGHT,x2,mouse.y,currentColor,2);
+                if(tool==4) { int dx=positive(x2-startX),dy=positive(y2-startY); int r=dx; if(dy>r) r=dy; circle(img,startX,startY+TOOLBAR_HEIGHT,r,currentColor,2); }
+                if(tool==5) triangle(img,startX,startY+TOOLBAR_HEIGHT,(startX+x2)/2,(startY+y2)/2+TOOLBAR_HEIGHT,x2,mouse.y,currentColor,2);
+                if(tool==6) { int dx=positive(x2-startX),dy=positive(y2-startY); int r=dx; if(dy>r) r=dy; arc(img,startX,startY+TOOLBAR_HEIGHT,r,0,180,currentColor,2); }
+            }
+            if(insideCanvas && tool==7) {
+                int left=startX, top=startY, width=mouse.x-startX, height=(mouse.y-TOOLBAR_HEIGHT)-startY;
+                if(width<0){left=mouse.x;width=-width;} if(height<0){top=mouse.y-TOOLBAR_HEIGHT;height=-height;}
+                // Crop only the drawing area and keep the toolbar at the top.
+                static Picture cropped;
+                int newW=width+1, newH=height+1;
+                if(newW>0 && newH>0 && newW<=1000 && newH+TOOLBAR_HEIGHT<=1000) {
+                    cropped.W=newW;
+                    cropped.H=newH+TOOLBAR_HEIGHT;
+                    int yy=0;
+                    while(yy<TOOLBAR_HEIGHT) {
+                        int xx=0;
+                        while(xx<newW) {
+                            cropped.pic[yy][xx][0]=img.pic[yy][xx][0];
+                            cropped.pic[yy][xx][1]=img.pic[yy][xx][1];
+                            cropped.pic[yy][xx][2]=img.pic[yy][xx][2];
+                            xx++;
+                        }
+                        yy++;
+                    }
+                    yy=0;
+                    while(yy<newH) {
+                        int xx=0;
+                        while(xx<newW) {
+                            cropped.pic[yy+TOOLBAR_HEIGHT][xx][0]=img.pic[top+yy+TOOLBAR_HEIGHT][left+xx][0];
+                            cropped.pic[yy+TOOLBAR_HEIGHT][xx][1]=img.pic[top+yy+TOOLBAR_HEIGHT][left+xx][1];
+                            cropped.pic[yy+TOOLBAR_HEIGHT][xx][2]=img.pic[top+yy+TOOLBAR_HEIGHT][left+xx][2];
+                            xx++;
+                        }
+                        yy++;
+                    }
+                    img.W=cropped.W; img.H=cropped.H;
+                    yy=0;
+                    while(yy<img.H) {
+                        int xx=0;
+                        while(xx<img.W) {
+                            img.pic[yy][xx][0]=cropped.pic[yy][xx][0];
+                            img.pic[yy][xx][1]=cropped.pic[yy][xx][1];
+                            img.pic[yy][xx][2]=cropped.pic[yy][xx][2];
+                            xx++;
+                        }
+                        yy++;
+                    }
+                }
+            }
+            selecting=false;
+        }
+
+        // Right mouse button is also a quick eraser.
+        if(insideCanvas && is_mouse_right_down())
+            line(img,mouse.x,mouse.y,mouse.x,mouse.y,make_color(255,255,255),brushSize*2);
+
+        if(is_key_pressed('S')) save_canvas_only(img);
+        if(is_key_pressed('Q') || is_key_pressed(256)) { close_display(); break; }
+
+        draw_toolbar(img,tool,brushSize);
+    }
     return 0;
 }
